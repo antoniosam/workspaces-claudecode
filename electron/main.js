@@ -13,7 +13,8 @@ function createWindow() {
     minWidth: 800,
     minHeight: 600,
     frame: false, // Sin barra de título nativa
-    backgroundColor: '#1a1b1e',
+    backgroundColor: '#FFF4E0', // Color de fondo warm
+    icon: path.join(__dirname, '../image.png'), // Icono de la aplicación
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -112,7 +113,7 @@ ipcMain.on('notification:show', (_, { title, body, sessionId }) => {
     const notification = new Notification({
       title,
       body,
-      icon: path.join(__dirname, '../src/assets/icon.png'), // Opcional: agregar icono
+      icon: path.join(__dirname, '../image.png'), // Icono de la notificación
     });
 
     notification.on('click', () => {

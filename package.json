@@ -40,7 +40,7 @@
   },
   "build": {
     "appId": "com.launcher.claude",
-    "productName": "Claude Launcher",
+    "productName": "Workspaces-claude",
     "npmRebuild": false,
     "buildDependenciesFromSource": false,
     "nodeGypRebuild": false,
@@ -51,6 +51,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "image.png",
       "package.json"
     ],
     "extraResources": [

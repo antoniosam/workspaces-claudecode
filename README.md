@@ -99,3 +99,11 @@ Instala Visual Studio Build Tools (ver arriba) y ejecuta `npm run rebuild`.
 ### La terminal no se muestra
 
 Verifica que `node-pty` se compiló correctamente con `npm run rebuild`.
+
+## Créditos
+
+### Sonido de notificación
+
+El sonido de notificación utilizado en esta aplicación proviene de [NotificationSounds.com](https://notificationsounds.com/notification-sounds/confident-543) - "Confident" (ID: 543).
+
+Licencia: Uso libre para proyectos personales y comerciales.

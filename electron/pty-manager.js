@@ -76,41 +76,31 @@ class PtyManager {
       this.outputBuffers.set(sessionId, '');
       this.promptCounts.set(sessionId, 0);
 
-      // Función para detectar prompt de Claude
-      const detectClaudePrompt = (data) => {
-        // Agregar al buffer de detección
-        let outputBuffer = this.outputBuffers.get(sessionId) || '';
-        outputBuffer += data;
+      // Variables para rastrear el estado de Claude
+      let lastDataTime = 0;
+      let idleTimer = null;
+      let notificationCount = 0;
+      let isFirstLoad = true;
 
-        // Mantener solo los últimos 500 caracteres
-        if (outputBuffer.length > 500) {
-          outputBuffer = outputBuffer.slice(-500);
-        }
-        this.outputBuffers.set(sessionId, outputBuffer);
+      // Función para detectar cuando Claude termina (basado en silencio)
+      const detectClaudeIdle = () => {
+        const now = Date.now();
+        const timeSinceLastData = now - lastDataTime;
 
-        // Patrón para detectar el prompt de Claude Code
-        // Claude muestra algo como: ">" al final de línea cuando está listo
-        // También puede ser variaciones como "claude>" o simplemente ">"
-        const claudePromptPattern = />\s*$/m;
+        // Si han pasado más de 2 segundos sin datos, Claude probablemente terminó
+        if (timeSinceLastData >= 2000) {
+          notificationCount++;
 
-        if (claudePromptPattern.test(outputBuffer)) {
-          const currentCount = this.promptCounts.get(sessionId) || 0;
-          const newCount = currentCount + 1;
-          this.promptCounts.set(sessionId, newCount);
-
-          // Solo notificar si es la segunda vez o más
-          if (newCount >= 2) {
+          // Solo notificar desde la segunda vez (ignorar el primer idle cuando inicia Claude)
+          if (notificationCount >= 2) {
             const currentWebContents = this.sessionWebContents.get(sessionId);
             if (currentWebContents && !currentWebContents.isDestroyed()) {
               currentWebContents.send(`pty:claude-prompt:${sessionId}`, {
-                count: newCount,
-                timestamp: Date.now(),
+                count: notificationCount,
+                timestamp: now,
               });
             }
           }
-
-          // Limpiar el buffer después de detectar el prompt
-          this.outputBuffers.set(sessionId, '');
         }
       };
 
@@ -126,8 +116,17 @@ class PtyManager {
         }
         this.sessionBuffers.set(sessionId, buffer);
 
-        // Detectar prompt de Claude
-        detectClaudePrompt(data);
+        // Actualizar el tiempo del último dato recibido
+        lastDataTime = Date.now();
+
+        // Cancelar el timer anterior si existe
+        if (idleTimer) {
+          clearTimeout(idleTimer);
+        }
+
+        // Configurar nuevo timer para detectar cuando Claude termina
+        // Si no llegan más datos en 2 segundos, asumimos que Claude terminó
+        idleTimer = setTimeout(detectClaudeIdle, 2000);
 
         // Enviar al webContents actual
         const currentWebContents = this.sessionWebContents.get(sessionId);

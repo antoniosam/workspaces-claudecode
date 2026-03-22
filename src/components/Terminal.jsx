@@ -35,32 +35,32 @@ export function Terminal({ sessionId, directory, onExit }) {
       return;
     }
 
-    // Crear instancia de xterm (siempre necesitamos el terminal visual)
+    // Crear instancia de xterm con tema warm del template
     const term = new XTerm({
       fontSize: 14,
       fontFamily: '"JetBrains Mono", "Fira Code", "Consolas", monospace',
       theme: {
-        background: '#0d1117',
-        foreground: '#c9d1d9',
-        cursor: '#58a6ff',
-        cursorAccent: '#0d1117',
-        selection: 'rgba(88, 166, 255, 0.3)',
-        black: '#484f58',
-        red: '#ff7b72',
-        green: '#3fb950',
-        yellow: '#d29922',
-        blue: '#58a6ff',
-        magenta: '#bc8cff',
-        cyan: '#39c5cf',
-        white: '#b1bac4',
-        brightBlack: '#6e7681',
-        brightRed: '#ffa198',
-        brightGreen: '#56d364',
-        brightYellow: '#e3b341',
-        brightBlue: '#79c0ff',
-        brightMagenta: '#d2a8ff',
-        brightCyan: '#56d4dd',
-        brightWhite: '#f0f6fc',
+        background: '#1C1917', // Stone-900 warm dark
+        foreground: '#FDE68A', // Amber-200
+        cursor: '#F59E0B', // Amber-500
+        cursorAccent: '#1C1917',
+        selection: 'rgba(245, 158, 11, 0.2)', // Amber-500 con opacidad
+        black: '#78716C', // Stone-500
+        red: '#EF4444', // Red-500
+        green: '#10B981', // Emerald-500
+        yellow: '#FBBF24', // Amber-400
+        blue: '#38BDF8', // Sky-400
+        magenta: '#D946EF', // Fuchsia-500
+        cyan: '#06B6D4', // Cyan-500
+        white: '#E7E5E4', // Stone-200
+        brightBlack: '#A8A29E', // Stone-400
+        brightRed: '#F87171', // Red-400
+        brightGreen: '#34D399', // Emerald-400
+        brightYellow: '#FCD34D', // Amber-300
+        brightBlue: '#7DD3FC', // Sky-300
+        brightMagenta: '#E879F9', // Fuchsia-400
+        brightCyan: '#22D3EE', // Cyan-400
+        brightWhite: '#F5F5F4', // Stone-100
       },
       cursorBlink: true,
       cursorStyle: 'block',
@@ -143,8 +143,6 @@ export function Terminal({ sessionId, directory, onExit }) {
 
     // Escuchar cuando Claude muestra el prompt (2da vez en adelante)
     const cleanupClaudePrompt = window.electronAPI.pty.onClaudePrompt(sessionId, async ({ count }) => {
-      console.log(`Claude prompt detected (count: ${count}) for session ${sessionId}`);
-
       // Reproducir sonido siempre (con o sin foco)
       playSound();
 

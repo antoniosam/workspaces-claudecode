@@ -3,11 +3,13 @@ import { Sidebar } from './components/Sidebar';
 import { TerminalTabs } from './components/TerminalTabs';
 import { useProjectStore } from './store/projects';
 import { useTerminalStore } from './store/terminals';
+import { useNotificationSound } from './hooks/useNotificationSound';
 
 function App() {
   const { getActiveProject } = useProjectStore();
-  const { setWindowFocused } = useTerminalStore();
+  const { setWindowFocused, isWindowFocused } = useTerminalStore();
   const activeProject = getActiveProject();
+  const { playSound } = useNotificationSound();
 
   // Escuchar cambios de foco de la ventana
   useEffect(() => {
@@ -25,6 +27,7 @@ function App() {
 
     return cleanup;
   }, [setWindowFocused]);
+
 
   const handleMinimize = () => {
     if (window.electronAPI?.window) {
@@ -45,17 +48,23 @@ function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-gray-900">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-background">
       {/* Barra de título personalizada con drag region */}
       <div
-        className="h-8 bg-gray-800 border-b border-gray-700 flex items-center justify-between px-4"
+        className={`h-8 border-b flex items-center justify-between px-4 transition-colors duration-200 ${
+          isWindowFocused
+            ? 'bg-surface-container-focused border-surface-container-high/50'
+            : 'bg-surface-container-low border-surface-container-high'
+        }`}
         style={{ WebkitAppRegion: 'drag' }}
       >
-        <div className="text-sm text-gray-400 font-medium">Claude Launcher</div>
+        <div className={`text-sm font-medium transition-colors duration-200 ${
+          isWindowFocused ? 'text-on-surface-variant' : 'text-on-surface-variant/70'
+        }`}>Workspaces-claude</div>
         <div className="flex gap-1" style={{ WebkitAppRegion: 'no-drag' }}>
           <button
             onClick={handleMinimize}
-            className="w-8 h-6 flex items-center justify-center hover:bg-gray-700 transition-colors"
+            className="w-8 h-6 flex items-center justify-center hover:bg-surface-container-high/50 transition-colors rounded text-on-surface-variant"
             title="Minimizar"
           >
             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 12 12">
@@ -64,7 +73,7 @@ function App() {
           </button>
           <button
             onClick={handleMaximize}
-            className="w-8 h-6 flex items-center justify-center hover:bg-gray-700 transition-colors"
+            className="w-8 h-6 flex items-center justify-center hover:bg-surface-container-high/50 transition-colors rounded text-on-surface-variant"
             title="Maximizar"
           >
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 12 12">
@@ -73,7 +82,7 @@ function App() {
           </button>
           <button
             onClick={handleClose}
-            className="w-8 h-6 flex items-center justify-center hover:bg-red-600 transition-colors"
+            className="w-8 h-6 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors rounded text-on-surface-variant"
             title="Cerrar"
           >
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 12 12" strokeWidth="1.5">
