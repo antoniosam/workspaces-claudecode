@@ -12,6 +12,7 @@ export function Terminal({ sessionId, directory, onExit }) {
   const xtermRef = useRef(null);
   const fitAddonRef = useRef(null);
   const [commandRunning, setCommandRunning] = useState(false);
+  const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
   const { setCommandState, markClaudeStarted, getWindowFocused } = useTerminalStore();
   const { getActiveProject } = useProjectStore();
   const { playSound } = useNotificationSound();
@@ -41,7 +42,7 @@ export function Terminal({ sessionId, directory, onExit }) {
       fontFamily: '"JetBrains Mono", "Fira Code", "Consolas", monospace',
       theme: {
         background: '#1C1917', // Stone-900 warm dark
-        foreground: '#FDE68A', // Amber-200
+        foreground: '#D4C5A0', // Amber apagado (20% más gris)
         cursor: '#F59E0B', // Amber-500
         cursorAccent: '#1C1917',
         selection: 'rgba(245, 158, 11, 0.2)', // Amber-500 con opacidad
@@ -165,6 +166,56 @@ export function Terminal({ sessionId, directory, onExit }) {
       window.electronAPI.pty.input({ sessionId, data });
     });
 
+    // Manejar clic derecho para menú contextual
+    const handleContextMenu = (e) => {
+      e.preventDefault();
+      setContextMenu({
+        visible: true,
+        x: e.clientX,
+        y: e.clientY,
+      });
+    };
+
+    // Agregar evento de clic derecho al contenedor
+    const container = containerRef.current;
+    if (container) {
+      container.addEventListener('contextmenu', handleContextMenu);
+    }
+
+    // Cerrar menú contextual al hacer clic fuera
+    const handleClickOutside = () => {
+      setContextMenu({ visible: false, x: 0, y: 0 });
+    };
+    document.addEventListener('click', handleClickOutside);
+
+    // Manejar atajos de teclado para copiar/pegar
+    const handleKeyDown = async (e) => {
+      // Ctrl+C o Cmd+C para copiar (solo si hay texto seleccionado)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+        const selection = term.getSelection();
+        if (selection) {
+          e.preventDefault();
+          navigator.clipboard.writeText(selection);
+        }
+        // Si no hay selección, dejar que Ctrl+C funcione normalmente (enviar señal)
+      }
+
+      // Ctrl+V o Cmd+V para pegar
+      if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+        e.preventDefault();
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            window.electronAPI.pty.input({ sessionId, data: text });
+          }
+        } catch (err) {
+          console.error('Error al pegar:', err);
+        }
+      }
+    };
+
+    container.addEventListener('keydown', handleKeyDown);
+
     // Crear o reconectar al PTY
     // Solo reconectamos si es un sessionId diferente al anterior, o si es la primera vez
     const shouldConnect = !ptyCreatedRef.current || lastSessionIdRef.current !== sessionId;
@@ -218,6 +269,11 @@ export function Terminal({ sessionId, directory, onExit }) {
       cleanupClaudePrompt();
       disposable.dispose();
       resizeObserver.disconnect();
+      if (container) {
+        container.removeEventListener('contextmenu', handleContextMenu);
+        container.removeEventListener('keydown', handleKeyDown);
+      }
+      document.removeEventListener('click', handleClickOutside);
       // NO matamos el PTY aquí, solo limpiamos el terminal visual
       // El PTY sigue vivo en el backend para cuando volvamos a este proyecto
       term.dispose();
@@ -225,15 +281,89 @@ export function Terminal({ sessionId, directory, onExit }) {
     };
   }, [sessionId, directory, setCommandState, markClaudeStarted, playSound, getWindowFocused, getActiveProject]);
 
+  // Función para copiar texto seleccionado
+  const handleCopy = () => {
+    if (xtermRef.current) {
+      const selection = xtermRef.current.getSelection();
+      if (selection) {
+        navigator.clipboard.writeText(selection);
+      }
+    }
+    setContextMenu({ visible: false, x: 0, y: 0 });
+  };
+
+  // Función para pegar desde el clipboard
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text && xtermRef.current && window.electronAPI) {
+        window.electronAPI.pty.input({ sessionId, data: text });
+      }
+    } catch (err) {
+      console.error('Error al pegar:', err);
+    }
+    setContextMenu({ visible: false, x: 0, y: 0 });
+  };
+
+  // Función para seleccionar todo
+  const handleSelectAll = () => {
+    if (xtermRef.current) {
+      xtermRef.current.selectAll();
+    }
+    setContextMenu({ visible: false, x: 0, y: 0 });
+  };
+
   return (
-    <div
-      ref={containerRef}
-      className="w-full h-full bg-terminal-bg"
-      style={{
-        padding: '8px',
-        overflow: 'hidden',
-        position: 'relative'
-      }}
-    />
+    <>
+      <div
+        ref={containerRef}
+        className="w-full h-full bg-terminal-bg"
+        style={{
+          padding: '8px',
+          overflow: 'hidden',
+          position: 'relative'
+        }}
+      />
+
+      {/* Menú contextual */}
+      {contextMenu.visible && (
+        <div
+          className="fixed z-50 bg-stone-800 border border-stone-700 rounded-lg shadow-xl py-1 min-w-[180px]"
+          style={{
+            left: `${contextMenu.x}px`,
+            top: `${contextMenu.y}px`,
+          }}
+        >
+          <button
+            onClick={handleCopy}
+            className="w-full px-4 py-2 text-left text-sm text-stone-200 hover:bg-stone-700 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+              content_copy
+            </span>
+            Copiar
+          </button>
+          <button
+            onClick={handlePaste}
+            className="w-full px-4 py-2 text-left text-sm text-stone-200 hover:bg-stone-700 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+              content_paste
+            </span>
+            Pegar
+          </button>
+          <div className="border-t border-stone-700 my-1"></div>
+          <button
+            onClick={handleSelectAll}
+            className="w-full px-4 py-2 text-left text-sm text-stone-200 hover:bg-stone-700 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+              select_all
+            </span>
+            Seleccionar todo
+          </button>
+        </div>
+      )}
+    </>
   );
 }

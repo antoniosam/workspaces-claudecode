@@ -16,6 +16,16 @@ export function Sidebar() {
     }
   };
 
+  const handleDirectorySelect = (e) => {
+    const files = e.target.files;
+    if (files.length > 0) {
+      // Obtener la ruta completa de la carpeta desde el primer archivo
+      const fullPath = files[0].path;
+      const directory = fullPath.substring(0, fullPath.lastIndexOf('\\'));
+      setNewProject({ ...newProject, directory });
+    }
+  };
+
   const handleSelectProject = (id) => {
     setActiveProject(id);
   };
@@ -82,13 +92,26 @@ export function Sidebar() {
             onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
             autoFocus
           />
-          <input
-            type="text"
-            placeholder="C:/ruta/al/proyecto"
-            className="w-full px-3 py-2 mb-3 bg-surface border border-surface-container-high rounded text-sm text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-primary"
-            value={newProject.directory}
-            onChange={(e) => setNewProject({ ...newProject, directory: e.target.value })}
-          />
+          <div className="mb-3 relative">
+            <input
+              type="text"
+              placeholder="C:/ruta/al/proyecto"
+              className="w-full px-3 py-2 pr-10 bg-surface border border-surface-container-high rounded text-sm text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-primary"
+              value={newProject.directory}
+              onChange={(e) => setNewProject({ ...newProject, directory: e.target.value })}
+            />
+            <label className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-on-surface-variant hover:text-primary transition-colors">
+              <span className="material-symbols-outlined text-lg">folder_open</span>
+              <input
+                type="file"
+                webkitdirectory="true"
+                directory="true"
+                multiple
+                onChange={handleDirectorySelect}
+                className="hidden"
+              />
+            </label>
+          </div>
           <div className="flex gap-2">
             <button
               onClick={handleAddProject}

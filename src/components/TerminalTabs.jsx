@@ -150,15 +150,6 @@ export function TerminalTabs({ project }) {
         >
           <span className="material-symbols-outlined text-stone-500 text-sm">add</span>
         </button>
-
-        {/* Controles de ventana estilo macOS */}
-        <div className="ml-auto flex items-center gap-4 px-2">
-          <div className="flex gap-1">
-            <span className="w-3 h-3 rounded-full bg-red-500"></span>
-            <span className="w-3 h-3 rounded-full bg-amber-500"></span>
-            <span className="w-3 h-3 rounded-full bg-emerald-500"></span>
-          </div>
-        </div>
       </div>
 
       {/* Terminal activa */}
